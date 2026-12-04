@@ -2,8 +2,9 @@
 
 deckstrat turns one card into a tested, rated, tournament-ready deck.
 
-Today it can look up cards and prices, and check a TCG Live decklist against
-Standard, Expanded or Gym Leader Challenge with a reason for every problem.
+Today it can look up cards and prices, check a TCG Live decklist against
+Standard, Expanded or Gym Leader Challenge with a reason for every problem,
+and work out a deck's draw odds.
 
 ## Setup
 
@@ -64,6 +65,24 @@ with a set code are kept as written; lines without one get a printing from
 the catalog. Both kinds import into TCG Live and the Limitless deck
 builder (checked 2026-11-05 with a 60-card Standard list).
 
+Show a deck's draw odds:
+
+```sh
+go run ./cmd/odds testdata/decks/lucario_standard.txt
+go run ./cmd/odds --need "Riolu, Buddy-Buddy Poffin" --need "2 Basic {F} Energy" deck.txt
+```
+
+`odds` prints the mulligan chance and, for each card, the chance to have at
+least one in the opening hand and by each turn (`--turns`, default 4), plus
+the chance it is prized. Each `--need` is `[count] name[, name...]`, where
+the names are interchangeable outs. With several needs it also shows the
+chance to meet all of them. Add `--json` for machine-readable output.
+
+Every figure is exact, not simulated, and assumes a playable opening hand.
+Turn N counts that turn's draw, which is the same going first or second
+because the player going first draws on turn 1. Only the deck's own draws
+count: list search cards such as Ultra Ball as outs to include them.
+
 ## Layout
 
 | Path                      | What it holds                                         |
@@ -74,6 +93,7 @@ builder (checked 2026-11-05 with a 60-card Standard list).
 | `internal/price/justtcg`  | JustTCG price client                                  |
 | `internal/format`         | Format records (`formats/*.json`) and deck validation |
 | `internal/deck`           | TCG Live decklist parsing, resolution and export      |
+| `internal/odds`           | Exact mulligan, draw and prize odds                   |
 | `internal/config`         | Config loading                                        |
 | `internal/httpcache`      | On-disk HTTP cache                                    |
 
