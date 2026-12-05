@@ -34,7 +34,11 @@ func fakeServer(t *testing.T) (*httptest.Server, *[]string) {
 		case len(parts) == 2 && parts[0] == "series":
 			serveFile(w, r, filepath.Join("series", parts[1]+".json"))
 		case len(parts) == 1 && parts[0] == "sets":
-			serveSetsByCode(t, w, strings.TrimPrefix(r.URL.Query().Get("abbreviation.official"), "eq:"))
+			if code := strings.TrimPrefix(r.URL.Query().Get("abbreviation.official"), "eq:"); code != "" {
+				serveSetsByCode(t, w, code)
+			} else {
+				serveAllSets(t, w)
+			}
 		case len(parts) == 2 && parts[0] == "sets":
 			serveFile(w, r, filepath.Join("sets", parts[1]+".json"))
 		case len(parts) == 3 && parts[0] == "sets":
@@ -95,6 +99,20 @@ func serveSetsByCode(t *testing.T, w http.ResponseWriter, code string) {
 		if s.Abbreviation.Official == code {
 			out = append(out, apiBrief{ID: s.ID, Name: s.Name})
 		}
+	}
+	json.NewEncoder(w).Encode(out)
+}
+
+func serveAllSets(t *testing.T, w http.ResponseWriter) {
+	files, _ := filepath.Glob(filepath.Join("testdata", "sets", "*.json"))
+	out := []apiBrief{}
+	for _, f := range files {
+		b, _ := os.ReadFile(f)
+		var s apiSet
+		if err := json.Unmarshal(b, &s); err != nil {
+			t.Error(err)
+		}
+		out = append(out, apiBrief{ID: s.ID, Name: s.Name})
 	}
 	json.NewEncoder(w).Encode(out)
 }
@@ -299,6 +317,7 @@ func TestLegacyCards(t *testing.T) {
 func TestNumberCandidates(t *testing.T) {
 	for in, want := range map[string]string{
 		"SV49": "SV49,SV049", "TG01": "TG01,TG001", "5": "5", "SWSH1": "SWSH1,SWSH001", "GG44": "GG44,GG044",
+		"001": "001,1", "010": "010,10", "000": "000",
 	} {
 		if got := strings.Join(numberCandidates(in), ","); got != want {
 			t.Errorf("numberCandidates(%q) = %s, want %s", in, got, want)
@@ -352,5 +371,23 @@ func TestListing(t *testing.T) {
 	}
 	if _, err := c.SeriesSets(ctx, "nope"); !IsNotFound(err) {
 		t.Errorf("unknown series should be not found, got %v", err)
+	}
+}
+
+func TestSets(t *testing.T) {
+	c, _ := newTestClient(t)
+	sets, err := c.Sets(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sets) == 0 {
+		t.Fatal("Sets returned nothing")
+	}
+	byID := map[string]string{}
+	for _, s := range sets {
+		byID[s.ID] = s.Name
+	}
+	if byID["sv05"] != "Temporal Forces" {
+		t.Errorf("sv05 name = %q", byID["sv05"])
 	}
 }

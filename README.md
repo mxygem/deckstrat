@@ -127,6 +127,27 @@ the functional card, so reprints share them.
 the plan is about 200, and the rules were tuned on the seed cards, so add
 unseen ones before trusting the scores.
 
+### Tagging from card images
+
+`tag images` indexes a directory of card photos and tags the cards it
+recognises. Filenames are read as `NNN - Name Set Name Code Number.jpg`,
+and each image is matched to a catalog card by set code, collector number
+and name.
+
+```sh
+go run ./cmd/tag images --dir /path/to/images --format expanded --dry-run
+go run ./cmd/tag images --dir /path/to/images --format expanded
+go run ./cmd/tag images --dir /path/to/images --format expanded --vision --yes
+```
+
+Text tags are free and run first. `--vision` sends only the cards the
+catalog cannot resolve, or has no gameplay text for, to Claude with the
+image and the catalog description; `--yes` confirms the paid run. The
+index is cached, each vision result is cached by image content, prompt
+version, vocabulary version and model, and the store is saved as it goes,
+so an interrupted run resumes where it stopped. `--dry-run` reports the
+counts and estimated image tokens without calling the API.
+
 ## Layout
 
 | Path                      | What it holds                                         |
@@ -142,6 +163,7 @@ unseen ones before trusting the scores.
 | `internal/httpcache`      | On-disk HTTP cache                                    |
 | `internal/pool`           | A format's legal cards, one printing per card         |
 | `internal/tag`            | Tag vocabulary, rules and Claude taggers, eval        |
+| `internal/cardimg`        | Card image index: filename to catalog card            |
 | `internal/strat`          | The strat engine: starter to deck                     |
 
 Formats are data. A rotation or ban is an edit to

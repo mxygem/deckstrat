@@ -2,6 +2,7 @@ package tag
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,6 +43,17 @@ func (l *Claude) Tag(ctx context.Context, c *catalog.Card) ([]Tag, error) {
 	msg, err := l.Client.Messages.New(ctx, l.params(c))
 	if err != nil {
 		return nil, fmt.Errorf("tagging %s: %w", c.Name, err)
+	}
+	return parseResponse(c, msg)
+}
+
+// TagImage tags a card from a photo of it. The catalog description is sent
+// as context, and the image is authoritative when the two disagree. Use it
+// for cards the catalog cannot describe, or to check text tags.
+func (l *Claude) TagImage(ctx context.Context, c *catalog.Card, image []byte) ([]Tag, error) {
+	msg, err := l.Client.Messages.New(ctx, l.imageParams(c, image))
+	if err != nil {
+		return nil, fmt.Errorf("tagging %s from image: %w", c.Name, err)
 	}
 	return parseResponse(c, msg)
 }
@@ -173,6 +185,21 @@ func (l *Claude) params(c *catalog.Card) anthropic.MessageNewParams {
 	}
 }
 
+func (l *Claude) imageParams(c *catalog.Card, image []byte) anthropic.MessageNewParams {
+	p := l.params(c)
+	p.System = []anthropic.TextBlockParam{{
+		Text:         imageSystemPrompt,
+		CacheControl: anthropic.NewCacheControlEphemeralParam(),
+	}}
+	p.Messages = []anthropic.MessageParam{
+		anthropic.NewUserMessage(
+			anthropic.NewImageBlockBase64("image/jpeg", base64.StdEncoding.EncodeToString(image)),
+			anthropic.NewTextBlock(DescribeCard(c)),
+		),
+	}
+	return p
+}
+
 type llmOutput struct {
 	Tags []struct {
 		Kind       Kind    `json:"kind"`
@@ -260,6 +287,13 @@ func DescribeCard(c *catalog.Card) string {
 }
 
 var systemPrompt = buildSystemPrompt()
+
+// imageSystemPrompt adds the image instructions to the shared prompt.
+var imageSystemPrompt = systemPrompt + `
+The user message also includes a photo of the card. Read the card from the
+image. The text above it is catalog data and may be incomplete or wrong;
+when they disagree, trust the image and say which one you used in the
+reason. Tag only what the card actually does.`
 
 func buildSystemPrompt() string {
 	var b strings.Builder
