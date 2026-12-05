@@ -4,6 +4,7 @@
 //	tag run  [-f standard] [--llm]       tag every card in the pool
 //	tag show [--llm] <card> [<card>...]  print a card's tags
 //	tag eval [--source rules|store|llm]  score tags against data/eval/tags.json
+//	tag images --dir <dir> [--vision]    tag cards from a directory of images
 //
 // --llm also asks Claude, which needs ANTHROPIC_API_KEY or an "ant auth
 // login" profile. run sends one Message Batch (half price) and saves its
@@ -55,7 +56,7 @@ type env struct {
 
 func run(args []string, stdout, stderr io.Writer) int {
 	usage := func() int {
-		fmt.Fprintln(stderr, "usage: tag pool|run|show|eval [flags] [cards]")
+		fmt.Fprintln(stderr, "usage: tag pool|run|show|eval|images [flags] [cards]")
 		return 2
 	}
 	if len(args) == 0 {
@@ -85,6 +86,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		cmdErr = e.show(ctx, args[1:])
 	case "eval":
 		cmdErr = e.eval(ctx, args[1:])
+	case "images":
+		cmdErr = e.images(ctx, args[1:])
 	default:
 		return usage()
 	}

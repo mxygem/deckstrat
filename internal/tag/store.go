@@ -40,6 +40,13 @@ func KeyOf(c *catalog.Card) string {
 	return hex.EncodeToString(sum[:8])
 }
 
+// ImageKey is the store key for a card that is not in the catalog, built
+// from what the image filename says. It is stable across runs.
+func ImageKey(set, number, name string) string {
+	sum := sha256.Sum256([]byte("image\x00" + set + "\x00" + number + "\x00" + name))
+	return "img:" + hex.EncodeToString(sum[:8])
+}
+
 // LoadStore reads a store file. A missing file gives an empty store.
 func LoadStore(path string) (*Store, error) {
 	s := &Store{VocabVersion: Vocab().Version, Cards: map[string]*Entry{}}
@@ -92,17 +99,28 @@ func (s *Store) Save(path string) error {
 
 // Get returns a card's entry, or nil when it has not been tagged.
 func (s *Store) Get(c *catalog.Card) *Entry {
+	return s.GetKey(KeyOf(c))
+}
+
+// GetKey returns an entry by store key, or nil.
+func (s *Store) GetKey(key string) *Entry {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.Cards[KeyOf(c)]
+	return s.Cards[key]
 }
 
 // Put sets a card's tags, keeping any human tags already stored.
 // Reviewed entries are left unchanged.
 func (s *Store) Put(c *catalog.Card, tags []Tag) {
+	s.PutKey(KeyOf(c), &Entry{Name: c.Name, CardID: c.ID}, tags)
+}
+
+// PutKey sets an entry's tags by store key, keeping human tags and leaving
+// reviewed entries alone. It is for cards the catalog does not have, keyed
+// with ImageKey.
+func (s *Store) PutKey(key string, e *Entry, tags []Tag) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	key := KeyOf(c)
 	old := s.Cards[key]
 	if old != nil && old.Reviewed {
 		return
@@ -115,5 +133,5 @@ func (s *Store) Put(c *catalog.Card, tags []Tag) {
 			}
 		}
 	}
-	s.Cards[key] = &Entry{Name: c.Name, CardID: c.ID, Tags: Merge(tags, human)}
+	s.Cards[key] = &Entry{Name: e.Name, CardID: e.CardID, Tags: Merge(tags, human)}
 }

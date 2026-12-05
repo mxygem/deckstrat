@@ -187,3 +187,22 @@ func TestClaudeBatch(t *testing.T) {
 		t.Errorf("custom_id = %v, want the store key", id)
 	}
 }
+
+func TestImageParams(t *testing.T) {
+	l := &Claude{}
+	c := &catalog.Card{Name: "Mega Meganium ex", Category: catalog.Pokemon}
+	p := l.imageParams(c, []byte{0xff, 0xd8, 0xff})
+	if len(p.Messages) != 1 || p.Messages[0].OfUser == nil || len(p.Messages[0].OfUser.Content) != 2 {
+		t.Fatalf("messages = %+v", p.Messages)
+	}
+	content := p.Messages[0].OfUser.Content
+	if content[0].OfImage == nil {
+		t.Error("first content block is not the image")
+	}
+	if content[1].OfText == nil {
+		t.Error("second content block is not the text")
+	}
+	if len(p.System) != 1 || !strings.Contains(p.System[0].Text, "photo of the card") {
+		t.Errorf("system prompt does not mention the image: %+v", p.System)
+	}
+}

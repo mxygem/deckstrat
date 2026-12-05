@@ -186,9 +186,14 @@ func (c *Client) setIDsForCode(ctx context.Context, code, number string) ([]stri
 
 var numberPrefixRe = regexp.MustCompile(`^([A-Za-z]*)(\d+)$`)
 
-// numberCandidates lists spellings of a collector number to try.
+// numberCandidates lists spellings of a collector number to try. TCGdex
+// uses unpadded numbers for most sets ("1"), while image filenames and
+// some exports pad them ("001"), so both are tried.
 func numberCandidates(n string) []string {
 	out := []string{n}
+	if t := strings.TrimLeft(n, "0"); t != "" && t != n {
+		out = append(out, t)
+	}
 	if m := numberPrefixRe.FindStringSubmatch(n); m != nil && m[1] != "" && len(m[2]) < 3 {
 		out = append(out, m[1]+fmt.Sprintf("%03s", m[2]))
 	}
@@ -258,6 +263,25 @@ func (c *Client) SetIDsForCode(ctx context.Context, code string) ([]string, erro
 	c.codeToSet[code] = ids
 	c.mu.Unlock()
 	return ids, nil
+}
+
+// Set is a set's identity: the provider ID and the display name.
+type Set struct {
+	ID   string
+	Name string
+}
+
+// Sets lists every set in the catalog.
+func (c *Client) Sets(ctx context.Context) ([]Set, error) {
+	var brief []apiBrief
+	if err := c.get(ctx, "/sets", nil, &brief); err != nil {
+		return nil, fmt.Errorf("tcgdex sets: %w", err)
+	}
+	out := make([]Set, len(brief))
+	for i, b := range brief {
+		out[i] = Set{ID: b.ID, Name: b.Name}
+	}
+	return out, nil
 }
 
 // SeriesSets lists the set IDs in a series, such as "sv" or "me", in
