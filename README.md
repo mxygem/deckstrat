@@ -77,7 +77,9 @@ go run ./cmd/odds --need "Riolu, Buddy-Buddy Poffin" --need "2 Basic {F} Energy"
 least one in the opening hand and by each turn (`--turns`, default 4), plus
 the chance it is prized. Each `--need` is `[count] name[, name...]`, where
 the names are interchangeable outs. With several needs it also shows the
-chance to meet all of them. Add `--json` for machine-readable output.
+chance to meet all of them, where each card fills only one need: with
+`--need "Charmander, Dawn" --need "Rare Candy, Dawn"` one Dawn cannot
+cover both, and `--need Charmander --need Charmander` asks for two copies. Add `--json` for machine-readable output.
 
 Every figure is exact, not simulated, and assumes a playable opening hand.
 Turn N counts that turn's draw, which is the same going first or second

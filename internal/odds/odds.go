@@ -129,6 +129,10 @@ func (c *Calc) ExpectedMulligans() float64 {
 
 // ByTurn is the chance that every need is met among the opening hand and
 // the draws of turns 1 through turn. Turn 0 is the opening hand alone.
+//
+// Each card seen fills at most one need. When needs share a card, as in
+// "Charmander or Dawn" and "Rare Candy or Dawn", one Dawn cannot cover
+// both, and two needs for the same card ask for two copies.
 func (c *Calc) ByTurn(needs []Need, turn int) (float64, error) {
 	if turn < 0 || turn > c.MaxTurn() {
 		return 0, fmt.Errorf("turn %d is outside 0 to %d", turn, c.MaxTurn())
@@ -144,6 +148,7 @@ func (c *Calc) ByTurn(needs []Need, turn int) (float64, error) {
 		return 0, err
 	}
 	cats := categorize(c.cards, masks)
+	groups := needGroups(needs)
 
 	hand, rest := c.rules.HandSize, c.size-c.rules.HandSize
 	var ok, playable float64
@@ -161,8 +166,8 @@ func (c *Calc) ByTurn(needs []Need, turn int) (float64, error) {
 			for i := range d {
 				seen[i] = h[i] + d[i]
 			}
-			for i, n := range needs {
-				if !cats.has(seen, needBit(i), n.Min) {
+			for _, g := range groups {
+				if !cats.has(seen, g.bits, g.min) {
 					return
 				}
 			}
@@ -209,6 +214,33 @@ func (c *Calc) Prized(names ...string) (Prizes, error) {
 	})
 	d := playable * c.binom[rest][c.rules.Prizes]
 	return Prizes{Any: anyW / d, All: allW / d}, nil
+}
+
+// group is a set of needs and what they demand together: at least min
+// seen cards that count toward one of them.
+type group struct {
+	bits int
+	min  int
+}
+
+// needGroups returns one group per non-empty set of needs. The seen cards
+// can be shared out so each card fills at most one need, and every need
+// gets its minimum, exactly when every group is met (Hall's theorem for
+// demands). With no shared cards only single needs can bind, so this
+// matches checking each need alone.
+func needGroups(needs []Need) []group {
+	var gs []group
+	for set := 1; set < 1<<len(needs); set++ {
+		var g group
+		for i, n := range needs {
+			if set&(1<<i) != 0 {
+				g.bits |= needBit(i)
+				g.min += n.Min
+			}
+		}
+		gs = append(gs, g)
+	}
+	return gs
 }
 
 const basicBit = 1
@@ -270,6 +302,7 @@ func categorize(cards []Card, masks []int) cats {
 	return cs
 }
 
+// sum counts the cards in v whose mask shares any bit with bit.
 func (cs cats) sum(v []int, bit int) int {
 	n := 0
 	for i, m := range cs.masks {
