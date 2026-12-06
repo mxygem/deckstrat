@@ -2,8 +2,10 @@ package odds
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"math/rand/v2"
+	"slices"
 	"testing"
 )
 
@@ -279,4 +281,142 @@ func TestNameMatchIgnoresCaseAndSpacing(t *testing.T) {
 	}
 	b, _ := c.ByTurn([]Need{{Names: []string{"Mega Lucario ex"}, Min: 1}}, 2)
 	near(t, "folded name", a, b, 0)
+}
+
+// bruteByTurn deals every hand and every set of draws from a small deck of
+// physical cards and checks the needs by trying every way to give each
+// seen card to one need or none.
+func bruteByTurn(cards []Card, r Rules, needs []Need, turn int) float64 {
+	var deck []int // card index per physical card
+	for i, c := range cards {
+		for range c.Qty {
+			deck = append(deck, i)
+		}
+	}
+	counts := func(seen []int, assign []int) bool {
+		got := make([]int, len(needs))
+		for k, ni := range assign {
+			if ni < 0 {
+				continue
+			}
+			ok := false
+			for _, name := range needs[ni].Names {
+				ok = ok || fold(name) == fold(cards[seen[k]].Name)
+			}
+			if !ok {
+				return false
+			}
+			got[ni]++
+		}
+		for i, n := range needs {
+			if got[i] < n.Min {
+				return false
+			}
+		}
+		return true
+	}
+	memo := map[string]bool{}
+	met := func(seen []int) bool {
+		key := fmt.Sprint(slices.Sorted(slices.Values(seen)))
+		if v, ok := memo[key]; ok {
+			return v
+		}
+		assign := make([]int, len(seen))
+		var rec func(k int) bool
+		rec = func(k int) bool {
+			if k == len(seen) {
+				return counts(seen, assign)
+			}
+			for ni := -1; ni < len(needs); ni++ {
+				assign[k] = ni
+				if rec(k + 1) {
+					return true
+				}
+			}
+			return false
+		}
+		memo[key] = rec(0)
+		return memo[key]
+	}
+	var subsets func(from []int, k int, fn func(pick, rest []int))
+	subsets = func(from []int, k int, fn func(pick, rest []int)) {
+		var pick []int
+		var rec func(i int, rest []int)
+		rec = func(i int, rest []int) {
+			if len(pick) == k {
+				fn(pick, append(append([]int{}, rest...), from[i:]...))
+				return
+			}
+			if i == len(from) || len(from)-i < k-len(pick) {
+				return
+			}
+			pick = append(pick, from[i])
+			rec(i+1, rest)
+			pick = pick[:len(pick)-1]
+			rec(i+1, append(rest, from[i]))
+		}
+		rec(0, nil)
+	}
+	all := make([]int, len(deck))
+	for i := range all {
+		all[i] = i
+	}
+	var ok, total float64
+	subsets(all, r.HandSize, func(hand, rest []int) {
+		basic := false
+		for _, p := range hand {
+			basic = basic || cards[deck[p]].Basic
+		}
+		if !basic {
+			return
+		}
+		subsets(rest, turn, func(draw, _ []int) {
+			total++
+			var seen []int
+			for _, p := range append(append([]int{}, hand...), draw...) {
+				seen = append(seen, deck[p])
+			}
+			if met(seen) {
+				ok++
+			}
+		})
+	})
+	return ok / total
+}
+
+func TestSharedOutsFillOneNeedEach(t *testing.T) {
+	small := []Card{
+		{Name: "Charmander", Qty: 3, Basic: true},
+		{Name: "Rare Candy", Qty: 2},
+		{Name: "Dawn", Qty: 2},
+		{Name: "Energy", Qty: 5},
+	}
+	r := Rules{HandSize: 4, Prizes: 1}
+	c, err := New(small, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string][]Need{
+		"same card twice":   {{Names: []string{"Charmander"}, Min: 1}, {Names: []string{"Charmander"}, Min: 1}},
+		"shared out":        {{Names: []string{"Charmander", "Dawn"}, Min: 1}, {Names: []string{"Rare Candy", "Dawn"}, Min: 1}},
+		"shared with count": {{Names: []string{"Dawn", "Rare Candy"}, Min: 2}, {Names: []string{"Dawn"}, Min: 1}},
+		"three overlapping": {{Names: []string{"Charmander", "Dawn"}, Min: 1}, {Names: []string{"Rare Candy", "Dawn"}, Min: 1}, {Names: []string{"Dawn", "Energy"}, Min: 2}},
+		"no overlap":        {{Names: []string{"Charmander"}, Min: 1}, {Names: []string{"Rare Candy"}, Min: 1}},
+	}
+	for name, needs := range cases {
+		t.Run(name, func(t *testing.T) {
+			for turn := 0; turn <= 3; turn++ {
+				got, err := c.ByTurn(needs, turn)
+				if err != nil {
+					t.Fatal(err)
+				}
+				near(t, fmt.Sprintf("turn %d", turn), got, bruteByTurn(small, r, needs, turn), 1e-12)
+			}
+		})
+	}
+
+	// Two needs for one card are the same as asking for two copies.
+	twice, _ := c.ByTurn(cases["same card twice"], 2)
+	two, _ := c.ByTurn([]Need{{Names: []string{"Charmander"}, Min: 2}}, 2)
+	near(t, "Charmander twice vs 2 Charmander", twice, two, 1e-12)
 }
