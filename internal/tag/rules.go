@@ -11,8 +11,7 @@ import (
 )
 
 // Rules tags cards from their stats and text with fixed patterns. It is
-// free and deterministic but only finds common wordings; the LLM tagger
-// covers the rest.
+// free and deterministic but only finds common wordings.
 type Rules struct{}
 
 type textRule struct {

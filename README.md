@@ -36,6 +36,19 @@ file:
 
 TCGdex responses are cached on disk for 24 hours.
 
+### Building offline
+
+Go modules can be vendored so the build needs no network:
+
+```sh
+go mod vendor
+go build -mod=vendor ./...
+go test -mod=vendor ./...
+```
+
+The tests and `odds` need no network. `search`, `validate`, `strat` and
+`tag` read card data from TCGdex, or from the cache when it is fresh.
+
 ## Commands
 
 Search the card catalog:
@@ -92,7 +105,7 @@ go run ./cmd/strat "Dragapult ex TWM 130"
 
 `strat` prints the starter's needs, every pick with the reason it is
 there, Pokémon worth testing as partners, the format check and a TCG Live
-export. It is v1 of the strat engine in PLAN.md:
+export. It is v1 of the strat engine:
 
 - Picks come from card **tags**: needs and provides terms from a fixed
   vocabulary (`internal/tag/vocab.json`). A Stage 2 needs evolution
@@ -110,18 +123,13 @@ export. It is v1 of the strat engine in PLAN.md:
 ```sh
 go run ./cmd/tag pool                      # build today's legal pool (cached)
 go run ./cmd/tag run                       # tag the pool with rules into data/tags.json
-go run ./cmd/tag run --llm --limit 20      # also tag with Claude (one Message Batch)
 go run ./cmd/tag show "Ultra Ball MEG 131" # a card's tags and why
 go run ./cmd/tag eval                      # score against data/eval/tags.json
 ```
 
-Tags come from two taggers. The rules tagger reads stats and text
-patterns: free, and every tag quotes what matched. The Claude tagger sends
-each card with a cached vocabulary prompt and a JSON schema, through the
-Message Batches API at half price; it needs `ANTHROPIC_API_KEY` or an `ant
-auth login` profile. Claude tags are kept on retagging, human tags win
-over both, and entries marked `reviewed` are never changed. Tags attach to
-the functional card, so reprints share them.
+The rules tagger reads stats and text patterns, and every tag quotes what
+matched. Human tags win over rule tags, and entries marked `reviewed` are
+never changed. Tags attach to the functional card, so reprints share them.
 
 `data/eval/tags.json` is the hand-checked eval set. It has 15 seed cards;
 the plan is about 200, and the rules were tuned on the seed cards, so add
@@ -137,16 +145,12 @@ and name.
 ```sh
 go run ./cmd/tag images --dir /path/to/images --format expanded --dry-run
 go run ./cmd/tag images --dir /path/to/images --format expanded
-go run ./cmd/tag images --dir /path/to/images --format expanded --vision --yes
 ```
 
-Text tags are free and run first. `--vision` sends only the cards the
-catalog cannot resolve, or has no gameplay text for, to Claude with the
-image and the catalog description; `--yes` confirms the paid run. The
-index is cached, each vision result is cached by image content, prompt
-version, vocabulary version and model, and the store is saved as it goes,
-so an interrupted run resumes where it stopped. `--dry-run` reports the
-counts and estimated image tokens without calling the API.
+Cards are tagged from their catalog text. Images the catalog cannot match
+are skipped. The image index is cached, so a second run skips indexing.
+`--dry-run` reports what would be tagged and exits. Card images are not
+part of this repository.
 
 ## Layout
 
@@ -162,7 +166,7 @@ counts and estimated image tokens without calling the API.
 | `internal/config`         | Config loading                                        |
 | `internal/httpcache`      | On-disk HTTP cache                                    |
 | `internal/pool`           | A format's legal cards, one printing per card         |
-| `internal/tag`            | Tag vocabulary, rules and Claude taggers, eval        |
+| `internal/tag`            | Tag vocabulary, rules tagger, eval                    |
 | `internal/cardimg`        | Card image index: filename to catalog card            |
 | `internal/strat`          | The strat engine: starter to deck                     |
 
@@ -187,3 +191,14 @@ go test ./...
 ```
 
 Tests use recorded API responses and make no network calls.
+
+## Card data
+
+Card data comes from TCGdex, whose database is under the MIT License.
+deckstrat is not produced, endorsed, supported or affiliated with Nintendo
+or The Pokémon Company. Pokémon card names and text belong to their
+owners. The repository holds no card images.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

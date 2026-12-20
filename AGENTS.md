@@ -40,10 +40,8 @@ that are easy to get wrong.
   `internal/format/formats/*.json`, not code. Bans name printings by
   TCGdex ID; reprints of a banned printing are banned too. Update
   `ban_list_checked` when you compare against the source.
-- Bump `version` in `internal/tag/vocab.json` when the vocabulary changes,
-  and `tag.PromptVersion` in `internal/tag/llm.go` when the Claude prompt
-  or schema changes. Both feed the vision cache key. Then rerun `tag run`
-  (`--llm --retag` for LLM tags) so stored tags match.
+- Bump `version` in `internal/tag/vocab.json` when the vocabulary
+  changes, then rerun `tag run` so stored tags match.
 
 ## Domain model
 
@@ -63,15 +61,11 @@ that are easy to get wrong.
 - `.env.json` is gitignored; `.env.example.json` is the template.
   `DECKSTRAT_*` env vars override the file, and `JUSTTCG_API_KEY` is a
   fallback for the JustTCG key.
-- TCGdex needs no key. JustTCG needs one. Claude tagging needs
-  `ANTHROPIC_API_KEY` or an `ant auth login` profile.
+- TCGdex needs no key. JustTCG needs one.
 - HTTP responses are cached under `DECKSTRAT_CACHE_DIR` (default: user
   cache dir). TTLs differ: 24h for `validate`/`search`, 7 days for
   `tag`/`strat`, and the legal pool is cached per day. If results look
   stale, pass `--refresh` to `tag pool` or clear the cache dir.
-- Claude calls cost money: `tag run --llm` submits a Message Batch with no
-  confirmation, and `tag images --vision` refuses unless you pass `--yes`.
-  Don't run them casually.
 
 ## Repo notes
 
