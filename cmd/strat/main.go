@@ -76,7 +76,7 @@ func build(ctx context.Context, starterName, formatID, configPath, storePath str
 		return err
 	}
 	cache := httpcache.New(filepath.Join(conf.CacheDir, "tcgdex"), 7*24*time.Hour)
-	client := tcgdex.New(tcgdex.WithHTTPClient(&http.Client{Transport: cache, Timeout: 30 * time.Second}))
+	client := tcgdex.New(tcgdex.WithHTTPClient(&http.Client{Transport: tcgdex.Transport(conf.OfflineDir, cache), Timeout: 30 * time.Second}))
 
 	p, err := pool.LoadOrBuild(ctx, filepath.Join(conf.CacheDir, "pool", f.ID+".json"), client, client, f, false, stderr)
 	if err != nil {

@@ -101,3 +101,16 @@ func TestStringRedactsKey(t *testing.T) {
 		t.Error("RequireJustTCG should fail without a key")
 	}
 }
+
+func TestOfflineDir(t *testing.T) {
+	cfg, err := Load(Options{
+		File:    filepath.Join(t.TempDir(), "missing.json"),
+		Environ: func() []string { return []string{"DECKSTRAT_OFFLINE_DIR=/data/tcgdex"} },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.OfflineDir != "/data/tcgdex" {
+		t.Errorf("offline dir = %q, want /data/tcgdex", cfg.OfflineDir)
+	}
+}

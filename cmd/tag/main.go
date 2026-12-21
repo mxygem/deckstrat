@@ -65,7 +65,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	cache := httpcache.New(filepath.Join(cfg.CacheDir, "tcgdex"), 7*24*time.Hour)
 	e := &env{
 		cfg:    cfg,
-		client: tcgdex.New(tcgdex.WithHTTPClient(&http.Client{Transport: cache, Timeout: 30 * time.Second})),
+		client: tcgdex.New(tcgdex.WithHTTPClient(&http.Client{Transport: tcgdex.Transport(cfg.OfflineDir, cache), Timeout: 30 * time.Second})),
 		stdout: stdout,
 		stderr: stderr,
 	}

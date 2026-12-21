@@ -85,7 +85,7 @@ func main() {
 
 func newTCGdex(cfg *config.Config) *tcgdex.Client {
 	cache := httpcache.New(filepath.Join(cfg.CacheDir, "tcgdex"), 24*time.Hour)
-	return tcgdex.New(tcgdex.WithHTTPClient(&http.Client{Transport: cache, Timeout: 15 * time.Second}))
+	return tcgdex.New(tcgdex.WithHTTPClient(&http.Client{Transport: tcgdex.Transport(cfg.OfflineDir, cache), Timeout: 15 * time.Second}))
 }
 
 func searchTCGdex(ctx context.Context, cfg *config.Config, name, set, number string, limit int) ([]*catalog.Card, error) {

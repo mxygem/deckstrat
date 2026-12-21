@@ -62,6 +62,10 @@ that are easy to get wrong.
   `DECKSTRAT_*` env vars override the file, and `JUSTTCG_API_KEY` is a
   fallback for the JustTCG key.
 - TCGdex needs no key. JustTCG needs one.
+- `DECKSTRAT_OFFLINE_DIR` points every command at a saved card data
+  snapshot (`go run ./cmd/snapshot`) instead of TCGdex. The mirror in
+  `internal/catalog/tcgdex/mirror.go` must answer every request the
+  client makes, so a new TCGdex request needs a mirror route and a test.
 - HTTP responses are cached under `DECKSTRAT_CACHE_DIR` (default: user
   cache dir). TTLs differ: 24h for `validate`/`search`, 7 days for
   `tag`/`strat`, and the legal pool is cached per day. If results look

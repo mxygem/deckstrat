@@ -32,6 +32,9 @@ type Config struct {
 	JustTCGAPIKey string `koanf:"just_tcg_api_key" json:"-"`
 	// CacheDir holds cached catalog responses.
 	CacheDir string `koanf:"cache_dir"`
+	// OfflineDir, when set, holds a card data snapshot that every
+	// command reads instead of the TCGdex API. See cmd/snapshot.
+	OfflineDir string `koanf:"offline_dir"`
 }
 
 // Options let callers and tests override where config comes from.
@@ -116,7 +119,7 @@ func (c Config) String() string {
 	if c.JustTCGAPIKey != "" {
 		key = "<redacted>"
 	}
-	return fmt.Sprintf("Config{Env:%s JustTCGAPIKey:%s CacheDir:%s}", c.Env, key, c.CacheDir)
+	return fmt.Sprintf("Config{Env:%s JustTCGAPIKey:%s CacheDir:%s OfflineDir:%s}", c.Env, key, c.CacheDir, c.OfflineDir)
 }
 
 func envMap(pairs []string) map[string]string {

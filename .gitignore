@@ -73,3 +73,6 @@ temp/
 
 # Plan, notes, etc
 PLAN.md
+
+# Saved TCGdex card data (go run ./cmd/snapshot)
+/data/tcgdex/

@@ -84,7 +84,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, cat catalog.C
 			return fail(err)
 		}
 		cache := httpcache.New(filepath.Join(cfg.CacheDir, "tcgdex"), 24*time.Hour)
-		cat = tcgdex.New(tcgdex.WithHTTPClient(&http.Client{Transport: cache, Timeout: 15 * time.Second}))
+		cat = tcgdex.New(tcgdex.WithHTTPClient(&http.Client{Transport: tcgdex.Transport(cfg.OfflineDir, cache), Timeout: 15 * time.Second}))
 	}
 
 	in := stdin

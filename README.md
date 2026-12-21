@@ -33,21 +33,39 @@ file:
 | `DECKSTRAT_CACHE_DIR`        | Catalog cache (default: user cache dir)        |
 | `DECKSTRAT_ENV`              | Section of the config file (`development`)     |
 | `DECKSTRAT_CONFIG`           | Config file path (default `.env.json`)         |
+| `DECKSTRAT_OFFLINE_DIR`      | Saved card data to use instead of TCGdex       |
 
 TCGdex responses are cached on disk for 24 hours.
 
-### Building offline
+### Running offline
 
-Go modules can be vendored so the build needs no network:
+deckstrat can run with no network, from a saved copy of the card data.
+Save the copy while you have network:
+
+```sh
+go run ./cmd/snapshot                  # writes data/tcgdex
+go run ./cmd/snapshot --series sv,me   # only some series
+```
+
+By default it saves the Black & White through Mega Evolution series,
+which every supported format draws from. Then point deckstrat at it:
+
+```sh
+export DECKSTRAT_OFFLINE_DIR=data/tcgdex
+go run ./cmd/validate testdata/decks/lucario_standard.txt
+```
+
+With `DECKSTRAT_OFFLINE_DIR` set, every command reads card data from the
+copy and never calls TCGdex. A card that is not in the copy is reported
+as not found. JustTCG prices still need the network.
+
+Go modules can be vendored so the build needs no network either:
 
 ```sh
 go mod vendor
 go build -mod=vendor ./...
 go test -mod=vendor ./...
 ```
-
-The tests and `odds` need no network. `search`, `validate`, `strat` and
-`tag` read card data from TCGdex, or from the cache when it is fresh.
 
 ## Commands
 
@@ -157,7 +175,7 @@ part of this repository.
 | Path                      | What it holds                                         |
 | ------------------------- | ----------------------------------------------------- |
 | `internal/catalog`        | Card model and the `Catalog` interface                |
-| `internal/catalog/tcgdex` | TCGdex catalog client                                 |
+| `internal/catalog/tcgdex` | TCGdex catalog client, snapshot and offline mirror    |
 | `internal/price`          | Price quotes and the `price.Source` interface         |
 | `internal/price/justtcg`  | JustTCG price client                                  |
 | `internal/format`         | Format records (`formats/*.json`) and deck validation |
