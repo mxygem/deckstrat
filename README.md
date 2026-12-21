@@ -9,7 +9,7 @@ odds.
 
 ## Setup
 
-Requires Go 1.26+.
+Requires Go 1.24+.
 
 Card data comes from [TCGdex](https://tcgdex.dev), which needs no key.
 Prices come from [JustTCG](https://justtcg.com), which needs an API key.
