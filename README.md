@@ -196,8 +196,12 @@ Tests use recorded API responses and make no network calls.
 
 Card data comes from TCGdex, whose database is under the MIT License.
 deckstrat is not produced, endorsed, supported or affiliated with Nintendo
-or The Pokémon Company. Pokémon card names and text belong to their
-owners. The repository holds no card images.
+or The Pokémon Company. The repository holds no card images.
+
+The MIT License covers deckstrat's own code and docs. It does not cover
+Pokémon card names, text or other Pokémon content, which are © Pokémon and
+© Nintendo/Creatures Inc./GAME FREAK inc. No copyright or trademark
+infringement is intended.
 
 ## License
 
