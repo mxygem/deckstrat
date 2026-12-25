@@ -9,7 +9,8 @@ odds.
 
 ## Setup
 
-Requires Go 1.24+.
+Requires Go 1.24+. deckstrat uses only the Go standard library, so it
+builds with no module downloads.
 
 Card data comes from [TCGdex](https://tcgdex.dev), which needs no key.
 Prices come from [JustTCG](https://justtcg.com), which needs an API key.
@@ -59,13 +60,15 @@ With `DECKSTRAT_OFFLINE_DIR` set, every command reads card data from the
 copy and never calls TCGdex. A card that is not in the copy is reported
 as not found. JustTCG prices still need the network.
 
-Go modules can be vendored so the build needs no network either:
+A full copy is over 15,000 files. For a smaller copy, trim a saved one
+to the cards in some decklists, in every printing. This needs no network:
 
 ```sh
-go mod vendor
-go build -mod=vendor ./...
-go test -mod=vendor ./...
+go run ./cmd/snapshot --decks testdata/decks/*.txt   # writes data/tcgdex-decks
+export DECKSTRAT_OFFLINE_DIR=data/tcgdex-decks
 ```
+
+A card that no decklist names is then reported as not found.
 
 ## Commands
 
@@ -182,6 +185,7 @@ part of this repository.
 | `internal/deck`           | TCG Live decklist parsing, resolution and export      |
 | `internal/odds`           | Exact mulligan, draw and prize odds                   |
 | `internal/config`         | Config loading                                        |
+| `internal/cli`            | Flag parsing on top of the standard `flag` package    |
 | `internal/httpcache`      | On-disk HTTP cache                                    |
 | `internal/pool`           | A format's legal cards, one printing per card         |
 | `internal/tag`            | Tag vocabulary, rules tagger, eval                    |

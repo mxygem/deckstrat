@@ -22,6 +22,10 @@ that are easy to get wrong.
   `testdata/`, plus `internal/catalog/catalogtest.Fake`. Keep new tests
   offline.
 - One test: `go test ./internal/tag -run TestName -v`.
+- Standard library only: go.mod has no requirements, so the build needs
+  no module downloads or vendor/. Keep it that way. Commands parse flags
+  with `internal/cli`, a thin layer over `flag` with shorthands, list
+  flags and flags after positional arguments.
 
 ## Generated and embedded data
 
@@ -63,7 +67,8 @@ that are easy to get wrong.
   fallback for the JustTCG key.
 - TCGdex needs no key. JustTCG needs one.
 - `DECKSTRAT_OFFLINE_DIR` points every command at a saved card data
-  snapshot (`go run ./cmd/snapshot`) instead of TCGdex. The mirror in
+  snapshot (`go run ./cmd/snapshot`, or `--decks` for a copy trimmed to
+  some decklists' cards) instead of TCGdex. The mirror in
   `internal/catalog/tcgdex/mirror.go` must answer every request the
   client makes, so a new TCGdex request needs a mirror route and a test.
 - HTTP responses are cached under `DECKSTRAT_CACHE_DIR` (default: user

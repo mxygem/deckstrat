@@ -76,3 +76,4 @@ PLAN.md
 
 # Saved TCGdex card data (go run ./cmd/snapshot)
 /data/tcgdex/
+/data/tcgdex-decks/
