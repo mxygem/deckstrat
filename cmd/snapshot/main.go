@@ -14,7 +14,7 @@ import (
 	"os/signal"
 	"time"
 
-	flag "github.com/spf13/pflag"
+	flag "github.com/mxygem/deckstrat/internal/cli"
 
 	"github.com/mxygem/deckstrat/internal/catalog/tcgdex"
 )

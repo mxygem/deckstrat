@@ -3,17 +3,13 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/knadh/koanf/parsers/json"
-	"github.com/knadh/koanf/providers/env/v2"
-	"github.com/knadh/koanf/providers/file"
-	koanf "github.com/knadh/koanf/v2"
 )
 
 const (
@@ -27,14 +23,24 @@ const (
 
 type Config struct {
 	// Env selects the section of the config file, e.g. "development".
-	Env string `koanf:"-"`
+	Env string
 	// JustTCGAPIKey authenticates JustTCG price requests.
-	JustTCGAPIKey string `koanf:"just_tcg_api_key" json:"-"`
+	JustTCGAPIKey string `json:"-"`
 	// CacheDir holds cached catalog responses.
-	CacheDir string `koanf:"cache_dir"`
+	CacheDir string
 	// OfflineDir, when set, holds a card data snapshot that every
 	// command reads instead of the TCGdex API. See cmd/snapshot.
-	OfflineDir string `koanf:"offline_dir"`
+	OfflineDir string
+}
+
+// keys maps config file keys, and the env vars made from them, to the
+// fields they set.
+func (c *Config) keys() map[string]*string {
+	return map[string]*string{
+		"just_tcg_api_key": &c.JustTCGAPIKey,
+		"cache_dir":        &c.CacheDir,
+		"offline_dir":      &c.OfflineDir,
+	}
 }
 
 // Options let callers and tests override where config comes from.
@@ -65,30 +71,37 @@ func Load(opts Options) (*Config, error) {
 	envName := firstNonEmpty(vars[envPrefix+"ENV"], vars["ENVIRONMENT"], "development")
 	path := firstNonEmpty(opts.File, vars[envPrefix+"CONFIG"], DefaultFile)
 
-	k := koanf.New(".")
-	if err := k.Load(file.Provider(path), json.Parser()); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("loading %s: %w", path, err)
-	}
-
-	// Env vars land in the selected section so they override file values.
-	err := k.Load(env.Provider(".", env.Opt{
-		Prefix:      envPrefix,
-		EnvironFunc: environ,
-		TransformFunc: func(key, v string) (string, any) {
-			key = strings.ToLower(strings.TrimPrefix(key, envPrefix))
-			if key == "env" || key == "config" {
-				return "", nil
-			}
-			return envName + "." + key, v
-		},
-	}), nil)
-	if err != nil {
-		return nil, fmt.Errorf("loading env: %w", err)
-	}
-
 	cfg := &Config{}
-	if err := k.Unmarshal(envName, cfg); err != nil {
-		return nil, fmt.Errorf("reading %q config: %w", envName, err)
+	fields := cfg.keys()
+
+	sections := map[string]map[string]any{}
+	b, err := os.ReadFile(path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		return nil, fmt.Errorf("loading %s: %w", path, err)
+	default:
+		if err := json.Unmarshal(b, &sections); err != nil {
+			return nil, fmt.Errorf("loading %s: %w", path, err)
+		}
+	}
+	for key, v := range sections[envName] {
+		field, ok := fields[key]
+		if !ok {
+			continue
+		}
+		s, ok := v.(string)
+		if !ok {
+			return nil, fmt.Errorf("reading %q config: %s must be a string", envName, key)
+		}
+		*field = s
+	}
+
+	// Env vars override file values.
+	for key, field := range fields {
+		if v, ok := vars[envPrefix+strings.ToUpper(key)]; ok {
+			*field = v
+		}
 	}
 	cfg.Env = envName
 	if v := vars[JustTCGKeyVar]; v != "" && vars[envPrefix+"JUST_TCG_API_KEY"] == "" {

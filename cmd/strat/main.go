@@ -21,6 +21,7 @@ import (
 
 	"github.com/mxygem/deckstrat/internal/catalog"
 	"github.com/mxygem/deckstrat/internal/catalog/tcgdex"
+	flag "github.com/mxygem/deckstrat/internal/cli"
 	"github.com/mxygem/deckstrat/internal/config"
 	"github.com/mxygem/deckstrat/internal/deck"
 	"github.com/mxygem/deckstrat/internal/format"
@@ -28,7 +29,6 @@ import (
 	"github.com/mxygem/deckstrat/internal/pool"
 	"github.com/mxygem/deckstrat/internal/strat"
 	"github.com/mxygem/deckstrat/internal/tag"
-	flag "github.com/spf13/pflag"
 )
 
 func main() {

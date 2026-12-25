@@ -19,11 +19,11 @@ import (
 
 	"github.com/mxygem/deckstrat/internal/catalog"
 	"github.com/mxygem/deckstrat/internal/catalog/tcgdex"
+	flag "github.com/mxygem/deckstrat/internal/cli"
 	"github.com/mxygem/deckstrat/internal/config"
 	"github.com/mxygem/deckstrat/internal/deck"
 	"github.com/mxygem/deckstrat/internal/format"
 	"github.com/mxygem/deckstrat/internal/httpcache"
-	flag "github.com/spf13/pflag"
 )
 
 func main() {

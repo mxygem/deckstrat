@@ -15,27 +15,28 @@ import (
 
 	"github.com/mxygem/deckstrat/internal/catalog"
 	"github.com/mxygem/deckstrat/internal/catalog/tcgdex"
+	flag "github.com/mxygem/deckstrat/internal/cli"
 	"github.com/mxygem/deckstrat/internal/config"
 	"github.com/mxygem/deckstrat/internal/format"
 	"github.com/mxygem/deckstrat/internal/httpcache"
 	"github.com/mxygem/deckstrat/internal/price"
 	"github.com/mxygem/deckstrat/internal/price/justtcg"
-	flag "github.com/spf13/pflag"
 )
 
 func main() {
-	source := flag.String("source", "tcgdex", "where to search: tcgdex (cards) or justtcg (prices)")
-	name := flag.StringP("name", "n", "", "card name")
-	set := flag.StringP("set", "s", "", "set: TCG Live code for tcgdex (e.g. OBF), JustTCG set ID for justtcg")
-	number := flag.String("number", "", "collector number within the set, e.g. 125 or TG01")
-	lang := flag.StringP("language", "l", "English", "printing language (justtcg)")
-	limit := flag.Int("limit", 10, "maximum results")
-	asJSON := flag.Bool("json", false, "print JSON")
-	flag.Parse()
+	fs := flag.NewFlagSet("search", flag.ExitOnError)
+	source := fs.String("source", "tcgdex", "where to search: tcgdex (cards) or justtcg (prices)")
+	name := fs.StringP("name", "n", "", "card name")
+	set := fs.StringP("set", "s", "", "set: TCG Live code for tcgdex (e.g. OBF), JustTCG set ID for justtcg")
+	number := fs.String("number", "", "collector number within the set, e.g. 125 or TG01")
+	lang := fs.StringP("language", "l", "English", "printing language (justtcg)")
+	limit := fs.Int("limit", 10, "maximum results")
+	asJSON := fs.Bool("json", false, "print JSON")
+	_ = fs.Parse(os.Args[1:])
 
 	if *name == "" && (*set == "" || *number == "") {
 		fmt.Fprintln(os.Stderr, "search: need --name, or --set with --number")
-		flag.Usage()
+		fs.Usage()
 		os.Exit(2)
 	}
 	cfg, err := config.Load(config.Options{})
